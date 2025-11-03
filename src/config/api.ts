@@ -1,15 +1,37 @@
 /// <reference types="vite/client" />
 
-export const API_BASE_URL = 'http://localhost:4100/api';
+export const API_BASE_URL = 'https://v0-download-mu.vercel.app/api';
 
 export const API_ENDPOINTS = {
   AUTH_LOGIN: `/auth/login`,
   BRANCHES: `/branches`,
-  MOVEMENTS: `/supply-movements`,
-  ORDERS: `/orders`,
-  SUPPLY_CHAIN: `/supplychains`,
-  SUPPLY_INVENTORY: `/inventoryitems`,
-  MANUFACTURING_ORDERS: `/manufacturing-orders`,
+  BRANCH_INVENTORIES: `/branchinventories`,
+  CUSTOMERS: `/customers`,
+  EMPLOYEES: `/employees`,
+  EXPENSES: `/expenses`,
+  FINANCIAL_ACCOUNTS: `/financialaccounts`,
+  INVENTORY_ITEMS: `/inventory_items`,
+  INVENTORY_ITEM_ALTS: `/inventoryitemalts`,
+  INVENTORY_MOVEMENTS: `/inventorymovements`,
+  INVENTORY_REQUISITIONS: `/inventoryrequisitions`,
+  INVENTORY_VOUCHERS: `/inventoryvouchers`,
+  MANUFACTURING_ORDERS: `/manufacturing_orders`,
+  PRODUCT_COMPONENTS: `/productcomponents`,
+  PRODUCTS: `/products`,
+  PRODUCT_VARIANTS: `/productvariants`,
+  PROJECTS: `/projects`,
+  PURCHASE_INVOICES: `/purchaseinvoices`,
+  PURCHASE_ORDERS: `/purchaseorders`,
+  SALES: `/sales`,
+  SCANS: `/scans`,
+  STOCK_MOVEMENTS: `/supply-movements`,
+  SUPPLIERS: `/suppliers`,
+  // SUPPLY_CHAIN_ITEMS: `/supplychainitems`,
+  // SUPPLY_CHAIN_ITEMS: `/supplychains`,
+   SUPPLY_CHAIN_ITEMS: `/supplychains`,
+  SUPPLY_CHAINS: `/supply-movements`,
+  SUPPLY_ORDERS: `/supplyorders`,
+  USERS: `/users`,
 } as const;
 
 export const setupApiErrorLogging = (store: any) => {

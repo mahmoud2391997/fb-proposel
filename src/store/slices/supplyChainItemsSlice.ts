@@ -60,7 +60,7 @@ export const fetchSupplyChainItems = createAsyncThunk(
       if (params?.page) searchParams.set('page', String(params.page));
       if (params?.limit) searchParams.set('limit', String(params.limit));
       if (params?.q) searchParams.set('q', params.q);
-      const url = `${API_BASE_URL}${API_ENDPOINTS.SUPPLY_CHAIN}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+      const url = `${API_BASE_URL}${API_ENDPOINTS.SUPPLY_CHAIN_ITEMS}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
       const res = await fetch(url);
       const text = await res.text();
 
@@ -93,7 +93,7 @@ export const createSupplyChainItem = createAsyncThunk(
   async (item: Omit<SupplyChainItem, 'created_at' | 'updated_at'>, { rejectWithValue }) => {
     try {
       const payload = toApiFormat(item);
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_CHAIN}`, {
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_CHAIN_ITEMS}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -120,7 +120,7 @@ export const updateSupplyChainItem = createAsyncThunk(
     try {
       const payload = toApiFormat(item);
       const identifier = (item as any)._id ?? item.id;
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_CHAIN}/${identifier}`, {
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_CHAIN_ITEMS}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -142,7 +142,7 @@ export const deleteSupplyChainItem = createAsyncThunk(
       const identifier = typeof id === 'object' && id !== null && (id as any)._id
         ? (id as any)._id
         : (typeof id === 'number' || typeof id === 'string' ? id : (id as any)?.id);
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_CHAIN}/${identifier}`, { method: 'DELETE' });
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_CHAIN_ITEMS}/${identifier}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`Failed to delete: ${res.status}`);
       return typeof id === 'object' && id !== null ? (id as any)?.id : id;
     } catch (err: any) {
@@ -161,7 +161,7 @@ export const importItems = createAsyncThunk(
 
       console.log('Importing items via API:', payload);
 
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_CHAIN}/import`, {
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_CHAIN_ITEMS}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

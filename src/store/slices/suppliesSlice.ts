@@ -56,7 +56,7 @@ export const suppliesSlice = createSlice({
         state.items[index] = action.payload;
       }
     },
-    deleteSupply: (state, action: PayloadAction<number>) => {
+    deleteSupply: (state, action: PayloadAction<string>) => {
       state.items = state.items.filter(item => item.id !== action.payload);
     },
     importSupplies: (state, action: PayloadAction<Supply[]>) => {

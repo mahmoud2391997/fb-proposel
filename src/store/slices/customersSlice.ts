@@ -71,7 +71,7 @@ const customersSlice = createSlice({
       .addCase(fetchCustomers.pending, (s) => { s.loading = true; s.error = null; })
       .addCase(fetchCustomers.fulfilled, (s, a: PayloadAction<any>) => {
         s.loading = false;
-        s.items = a.payload.data || a.payload || [];
+        s.items = a.payload.data;
         s.pagination = a.payload.pagination || null;
       })
       .addCase(fetchCustomers.rejected, (s, a) => { s.loading = false; s.error = a.error.message || 'Failed to fetch customers'; })

@@ -1,54 +1,34 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { API_BASE_URL } from '../../config/api';
 
-// Local type aligned with backend InventoryItem model
-export interface InvItem {
+export interface InventoryItem {
   id: string;
-  name?: string;
-  productName?: string;
-  sku?: string;
-  gtin?: string;
-  batchNumber?: string;
-  serialNumber?: string;
-  quantity?: number;
-  unit?: string;
-  manufacturer?: string;
-  originCountry?: string;
-  manufactureDate?: string;
-  expiryDate?: string;
-  currentStatus?: string;
-  transportMode?: string;
-  type?: 'packaging' | 'supplies' | 'fixtures' | 'maintenance' | 'security' | 'marketing';
-  currentStock?: number;
-  minimumStock?: number;
-  costPerUnit?: number;
+  productId: string;
+  branchId: string;
+  name: string;
+  sku: string;
+  category: string;
+  unit: string;
+  quantity: number;
+  minStockLevel?: number;
+  maxStockLevel?: number;
+  reorderPoint?: number;
   location?: string;
-  barcode?: string;
-  locked?: boolean;
-  category?: string;
-  supplier?: string;
-  description?: string;
-  createdBy?: string;
-  lastUpdatedBy?: string;
+  lastRestocked?: string;
   createdAt?: string;
   updatedAt?: string;
-  created_at?: string;
-  updated_at?: string;
-  __v?: number;
 }
 
 interface Pagination {
-  currentPage: number;
-  totalPages: number;
-  totalItems: number;
-  itemsPerPage: number;
-  hasNextPage: boolean;
-  hasPrevPage: boolean;
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
 }
 
 interface InventoryState {
-  items: InvItem[];
-  currentItem: InvItem | null;
+  items: InventoryItem[];
+  currentItem: InventoryItem | null;
   loading: boolean;
   error: string | null;
   pagination: Pagination | null;
@@ -64,82 +44,141 @@ const initialState: InventoryState = {
 
 export const fetchInventory = createAsyncThunk(
   'inventory/fetchInventory',
-  async (params: { page?: number; limit?: number; search?: string; type?: string; lowStock?: boolean; locked?: boolean } = {}) => {
-    const qp = new URLSearchParams();
-    if (params.page) qp.append('page', String(params.page));
-    if (params.limit) qp.append('limit', String(params.limit));
-    if (params.search) qp.append('search', params.search);
-    if (params.type) qp.append('type', params.type);
-    if (typeof params.lowStock === 'boolean') qp.append('lowStock', String(params.lowStock));
-    if (typeof params.locked === 'boolean') qp.append('locked', String(params.locked));
-
-    const res = await fetch(`${API_BASE_URL}/inventory?${qp.toString()}`);
-    if (!res.ok) throw new Error('Failed to fetch inventory');
-    const json = await res.json();
-    const rawData = Array.isArray(json.data) ? json.data : [];
-    const mapped = rawData.map((d: any) => {
-      const { _id, id: altId, ...rest } = d;
-      const resolvedId = _id ?? altId;
-      return { ...rest, id: resolvedId ? String(resolvedId) : '' } as InvItem;
-    });
-    const data = mapped.filter((item) => item.id);
-    const pagination = json.pagination ?? null;
-    return { data, pagination };
+  async (params: { page?: number; limit?: number } = {}, { rejectWithValue }) => {
+    try {
+      const qp = new URLSearchParams();
+      if (params.page) qp.append('page', String(params.page));
+      if (params.limit) qp.append('limit', String(params.limit));
+      
+      const response = await fetch(`${API_BASE_URL}/inventory?${qp.toString()}`);
+      if (!response.ok) throw new Error('Failed to fetch inventory');
+      const data = await response.json();
+      return data;
+    } catch (error: any) {
+      return rejectWithValue(error.message);
+    }
   }
 );
 
-export const fetchInventoryById = createAsyncThunk('inventory/fetchById', async (id: string) => {
-  const res = await fetch(`${API_BASE_URL}/inventory/${id}`);
-  if (!res.ok) throw new Error('Failed to fetch item');
-  const json = await res.json();
-  const source = json.data ?? {};
-  const { _id, id: altId, ...rest } = source;
-  const resolvedId = _id ?? altId ?? id;
-  const item: InvItem = { ...rest, id: resolvedId ? String(resolvedId) : '' };
-  return item;
-});
+export const fetchInventoryByBranch = createAsyncThunk(
+  'inventory/fetchByBranch',
+  async (params: { branchId: string, page?: number, limit?: number }, { rejectWithValue }) => {
+    try {
+      const { branchId, page, limit } = params;
+      const qp = new URLSearchParams();
+      if (page) qp.append('page', String(page));
+      if (limit) qp.append('limit', String(limit));
 
-export const createInventoryItem = createAsyncThunk('inventory/create', async (payload: Partial<InvItem>) => {
-  const { id, ...body } = payload as any;
-  const res = await fetch(`${API_BASE_URL}/inventory`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error('Failed to create item');
-  const json = await res.json();
-  const source = json.data ?? {};
-  const { _id, id: altId, ...rest } = source;
-  const resolvedId = _id ?? altId;
-  const item: InvItem = { ...rest, id: resolvedId ? String(resolvedId) : '' };
-  return item;
-});
+      const response = await fetch(`${API_BASE_URL}/inventory/branch/${branchId}?${qp.toString()}`);
+      if (!response.ok) throw new Error('Failed to fetch inventory for branch');
+      const data = await response.json();
+      return data;
+    } catch (error: any) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
+
+export const createInventoryItem = createAsyncThunk(
+  'inventory/create',
+  async (itemData: Omit<InventoryItem, 'id'>, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/inventory`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(itemData),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create inventory item');
+      }
+      return await response.json();
+    } catch (error: any) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
+
+export const createInventoryItemBatch = createAsyncThunk(
+  'inventory/createBatch',
+  async (items: Omit<InventoryItem, 'id'>[], { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/inventory/batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create inventory items in batch');
+      }
+      return await response.json();
+    } catch (error: any) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
+
 
 export const updateInventoryItem = createAsyncThunk(
   'inventory/update',
-  async ({ id, data }: { id: string; data: Partial<InvItem> }) => {
-    const res = await fetch(`${API_BASE_URL}/inventory/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) throw new Error('Failed to update item');
-    const json = await res.json();
-    const source = json.data ?? {};
-    const { _id, id: altId, ...rest } = source;
-    const resolvedId = _id ?? altId ?? id;
-    const item: InvItem = { ...rest, id: resolvedId ? String(resolvedId) : '' };
-    return item;
+  async ({ id, data }: { id: string; data: Partial<InventoryItem> }, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/inventory/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update inventory item');
+      }
+      return await response.json();
+    } catch (error: any) {
+      return rejectWithValue(error.message);
+    }
   }
 );
 
-export const deleteInventoryItem = createAsyncThunk('inventory/delete', async (id: string) => {
-  const res = await fetch(`${API_BASE_URL}/inventory/${id}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error('Failed to delete item');
-  return { id };
-});
+export const deleteInventoryItem = createAsyncThunk(
+  'inventory/delete',
+  async (id: string, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/inventory/${id}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete inventory item');
+      }
+      return id;
+    } catch (error: any) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
 
-const slice = createSlice({
+export const importInventory = createAsyncThunk(
+  'inventory/import',
+  async (items: Omit<InventoryItem, 'id'>[], { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/inventory/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to import inventory items');
+      }
+      return await response.json();
+    } catch (error: any) {
+      return rejectWithValue(error.message);
+    }
+  }
+)
+
+const inventorySlice = createSlice({
   name: 'inventory',
   initialState,
   reducers: {
@@ -153,59 +192,48 @@ const slice = createSlice({
         state.loading = true;
         state.error = null;
       })
-      .addCase(fetchInventory.fulfilled, (state, action: PayloadAction<{ data: InvItem[]; pagination: Pagination | null }>) => {
+      .addCase(fetchInventory.fulfilled, (state, action: PayloadAction<{ data: InventoryItem[], pagination: Pagination }>) => {
         state.loading = false;
         state.items = action.payload.data;
         state.pagination = action.payload.pagination;
       })
       .addCase(fetchInventory.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.error.message || 'Failed to fetch inventory';
+        state.error = action.payload as string;
       })
-      .addCase(fetchInventoryById.fulfilled, (state, action: PayloadAction<InvItem>) => {
-        state.currentItem = action.payload;
-      })
-      .addCase(createInventoryItem.pending, (state) => {
+      .addCase(fetchInventoryByBranch.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
-      .addCase(createInventoryItem.fulfilled, (state, action: PayloadAction<InvItem>) => {
+      .addCase(fetchInventoryByBranch.fulfilled, (state, action: PayloadAction<{ data: InventoryItem[], pagination: Pagination }>) => {
         state.loading = false;
-        state.items.unshift(action.payload);
+        state.items = action.payload.data;
+        state.pagination = action.payload.pagination;
       })
-      .addCase(createInventoryItem.rejected, (state, action) => {
+      .addCase(fetchInventoryByBranch.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.error.message || 'Failed to create item';
+        state.error = action.payload as string;
       })
-      .addCase(updateInventoryItem.pending, (state) => {
-        state.loading = true;
-        state.error = null;
+      .addCase(createInventoryItem.fulfilled, (state, action: PayloadAction<{ data: InventoryItem }>) => {
+        state.items.unshift(action.payload.data);
       })
-      .addCase(updateInventoryItem.fulfilled, (state, action: PayloadAction<InvItem>) => {
-        state.loading = false;
-        const idx = state.items.findIndex((i) => i.id === action.payload.id);
-        if (idx !== -1) state.items[idx] = action.payload;
-        if (state.currentItem?.id === action.payload.id) state.currentItem = action.payload;
+      .addCase(createInventoryItemBatch.fulfilled, (state, action: PayloadAction<{ data: InventoryItem[] }>) => {
+        state.items.unshift(...action.payload.data);
       })
-      .addCase(updateInventoryItem.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message || 'Failed to update item';
+      .addCase(updateInventoryItem.fulfilled, (state, action: PayloadAction<{ data: InventoryItem }>) => {
+        const index = state.items.findIndex(item => item.id === action.payload.data.id);
+        if (index !== -1) {
+          state.items[index] = action.payload.data;
+        }
       })
-      .addCase(deleteInventoryItem.pending, (state) => {
-        state.loading = true;
-        state.error = null;
+      .addCase(deleteInventoryItem.fulfilled, (state, action: PayloadAction<string>) => {
+        state.items = state.items.filter(item => item.id !== action.payload);
       })
-      .addCase(deleteInventoryItem.fulfilled, (state, action: PayloadAction<{ id: string }>) => {
-        state.loading = false;
-        state.items = state.items.filter((i) => i.id !== action.payload.id);
-        if (state.currentItem?.id === action.payload.id) state.currentItem = null;
+      .addCase(importInventory.fulfilled, (state, action: PayloadAction<{ data: InventoryItem[] }>) => {
+        state.items.unshift(...action.payload.data);
       })
-      .addCase(deleteInventoryItem.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message || 'Failed to delete item';
-      });
   },
 });
 
-export const { clearInventoryError } = slice.actions;
-export default slice.reducer;
+export const { clearInventoryError } = inventorySlice.actions;
+export default inventorySlice.reducer;

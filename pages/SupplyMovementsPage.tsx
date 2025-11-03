@@ -289,7 +289,7 @@ const SupplyMovementsPage: React.FC<SupplyMovementsPageProps> = ({ activeView, s
         >
           <option value="">جميع الفروع</option>
           {branches.map((b) => (
-              <option key={b._id} value={b._id}>
+              <option key={b._id || b.id} value={b._id || b.id}>
                 {b.name}
               </option>
             ))}

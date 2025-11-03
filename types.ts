@@ -1023,6 +1023,7 @@ export interface SupplyInventory {
 }
 export interface SupplyMovement {
   id: string;
+  
   supplyId: string;
   branchId: string;
   type: 'IN' | 'OUT' | 'TRANSFER' | 'ADJUSTMENT';

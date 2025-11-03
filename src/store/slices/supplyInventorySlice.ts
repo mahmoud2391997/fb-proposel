@@ -43,7 +43,7 @@ export const fetchSupplyInventory = createAsyncThunk(
   'supplyInventory/fetchAll',
   async (_, { rejectWithValue }) => {
     try {
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_INVENTORY}`);
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.STOCK_MOVEMENTS}`);
       const txt = await res.text();
       if (!res.ok) throw new Error(`Failed: ${res.status} ${txt}`);
       const json = txt ? JSON.parse(txt) : {};
@@ -64,7 +64,7 @@ export const createSupplyInventoryItem = createAsyncThunk(
       const payload = toApi(item);
       if (!payload.productId || !payload.branchId)
         throw new Error('productId and branchId are required');
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_INVENTORY}`, {
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.STOCK_MOVEMENTS}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -84,7 +84,7 @@ export const updateSupplyInventoryItem = createAsyncThunk(
   async ({ id, data }: { id: string; data: SupplyInventory }, { rejectWithValue }) => {
     try {
       const payload = toApi(data);
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_INVENTORY}/${id}`, {
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.STOCK_MOVEMENTS}/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -103,7 +103,7 @@ export const deleteSupplyInventoryItem = createAsyncThunk(
   'supplyInventory/delete',
   async (id: string, { rejectWithValue }) => {
     try {
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.SUPPLY_INVENTORY}/${id}`, {
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.STOCK_MOVEMENTS}/${id}`, {
         method: 'DELETE',
       });
       if (!res.ok) throw new Error('Failed to delete');
@@ -125,7 +125,7 @@ export const createSupplyMovement = createAsyncThunk(
         ...rest,
       };
       // Assuming you have an endpoint for creating movements
-      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.MOVEMENTS}/receive`, {
+      const res = await fetch(`${API_BASE_URL}${API_ENDPOINTS.STOCK_MOVEMENTS}/receive`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

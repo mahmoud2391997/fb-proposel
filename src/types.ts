@@ -30,21 +30,18 @@ export enum SupplyChainTransportMode {
   Rail = 'RAIL',
 }
 
+// In types.ts
 export interface SupplyMovement {
-  id: number;
   _id: string;
-  productId: string;
-  movementType: 'IN' | 'OUT';
+  productId: string; // Consistently use productId for the item being moved
+  branchId: string;
+  movementType: 'IN' | 'OUT' | 'Transfer';
   quantity: number;
-  fromBranch?: string;
-  toBranch?: string;
-  branchId?: string;
   date: string;
   notes?: string;
-  reason?: string;
-  createdBy?: number;
-  createdAt?: string;
+  createdBy: string;
 }
+
 
 export interface Supply {
   id: number;
